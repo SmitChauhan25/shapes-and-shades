@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="motion.css">
 <script>try { const next = sessionStorage.getItem('studio-next-page'); sessionStorage.removeItem('studio-next-page'); if (next === location.pathname) document.documentElement.classList.add('entering'); } catch {}</script>
 <script src="portfolio.js" defer></script>
+<script src="catalog.js" defer></script>
 <script src="studio.js" defer></script><script src="projects.js" defer></script></head><body class="page-projects"><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="index.html"><img src="assets/mark.webp" alt=""><span>Shapes &amp; Shades<small>DESIGN STUDIO</small></span></a><span class="page-name">Projects</span></header>
 <div class="menu-dock">
 <button class="menu-trigger" type="button" aria-label="Open menu" aria-controls="studio-menu" aria-expanded="false"><span></span><span></span></button>
@@ -31,5 +32,5 @@
     <button aria-pressed="false" data-filter="Learning Spaces">Learning Spaces</button>
   </div>
 </div>
-<div class="gallery" id="gallery"></div><div class="more-wrap"><button class="outline" id="more">View all designs</button></div></section>
+<div class="gallery" id="gallery"></div><p id="no-designs" hidden>No projects in this category yet.</p><div class="more-wrap"><button class="outline" id="more">View all designs</button></div></section>
 <dialog id="viewer" aria-labelledby="viewtitle"><button class="close" aria-label="Close design viewer">×</button><img id="viewimg" alt=""><div class="viewbar"><div><small id="viewcat"></small><h2 id="viewtitle"></h2></div><div class="pair"><button id="vprev" aria-label="Previous design">‹</button><button id="vnext" aria-label="Next design">›</button></div></div></dialog></main><footer class="newfoot"><a class="footbrand" href="index.html">Shapes &amp; Shades</a><div><a href="contact.html">Contact Hetal Chauhan</a><a href="https://www.instagram.com/shapes_and_shades.designstudio/" target="_blank" rel="noopener">Instagram</a></div></footer></body></html>

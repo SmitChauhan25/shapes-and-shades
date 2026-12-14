@@ -1,6 +1,21 @@
-(() => {
+portfolioReady.then(() => {
   const gallery = document.querySelector('.service-gallery');
   const list = document.querySelector('.service-list');
+  if (!designs.length) {
+    gallery.hidden = true;
+    return;
+  }
+  const roomTypes = {living:'Living Hall', kitchen:'Kitchen', dining:'Dining', bedroom:'Bedroom', office:'Office', lounge:'Living Hall'};
+  gallery.querySelectorAll('[data-room]').forEach((img, index) => {
+    const item = designs.find(row => row[0] === img.dataset.key)
+      || designs.find(row => row[2] === roomTypes[img.dataset.room])
+      || designs[index % designs.length];
+    img.src = projectImage(item);
+    img.alt = item[3];
+    img.dataset.title = item[1];
+    img.classList.toggle('is-current', index === 0);
+    img.setAttribute('aria-hidden', String(index !== 0));
+  });
   const images = new Map([...gallery.querySelectorAll('[data-room]')].map(img => [img.dataset.room, img]));
   const caption = gallery.querySelector('.room-title');
   const playback = gallery.querySelector('.playback');
@@ -10,6 +25,7 @@
   let timer;
   let request = 0;
   let current = gallery.querySelector('.is-current');
+  caption.textContent = current.dataset.title;
   let selected = list.querySelector('details[open]');
 
   function schedule() {
@@ -71,4 +87,4 @@
     schedule();
   }).observe(gallery);
   setPaused(paused);
-})();
+});

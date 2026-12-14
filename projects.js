@@ -1,5 +1,5 @@
 const previewSize = 8;
-const asset = design => 'assets/' + design[0] + '.webp';
+
 const dialog = $('#viewer');
 let filter = 'All';
 let expanded = false;
@@ -11,7 +11,7 @@ function showDesign(index) {
   const items = matchingDesigns();
   current = (index + items.length) % items.length;
   const item = items[current];
-  $('#viewimg').src = asset(item);
+  $('#viewimg').src = projectImage(item);
   $('#viewimg').alt = item[3];
   $('#viewtitle').textContent = item[1];
   $('#viewcat').textContent = item[2] + (items.length > 1 ? ' · ' + (current+1) + ' / ' + items.length : '');
@@ -33,13 +33,32 @@ dialog.addEventListener('keydown', e => {
 });
 function renderGallery() {
   const items = matchingDesigns();
+  $('#no-designs').hidden = items.length > 0;
   const canExpand = filter === 'All' && items.length > previewSize;
   const visible = canExpand && !expanded ? items.slice(0, previewSize) : items;
   $('#gallery').replaceChildren(...visible.map((item, index) => {
     const button = document.createElement('button');
     button.className = 'design';
     button.setAttribute('aria-label','View '+item[1]);
-    button.innerHTML = '<span class="thumb"><img loading="lazy" src="'+asset(item)+'" alt="'+item[3]+'"><span class="zoom" aria-hidden="true">+</span></span><span class="caption"><strong>'+item[1]+'</strong><small>'+item[2]+'</small></span>';
+    const thumb = document.createElement('span');
+    thumb.className = 'thumb';
+    const img = new Image();
+    img.loading = 'lazy';
+    img.src = projectImage(item);
+    img.alt = item[3];
+    const zoom = document.createElement('span');
+    zoom.className = 'zoom';
+    zoom.setAttribute('aria-hidden','true');
+    zoom.textContent = '+';
+    thumb.append(img, zoom);
+    const caption = document.createElement('span');
+    caption.className = 'caption';
+    const title = document.createElement('strong');
+    title.textContent = item[1];
+    const category = document.createElement('small');
+    category.textContent = item[2];
+    caption.append(title, category);
+    button.append(thumb, caption);
     button.onclick = () => showDesign(index);
     return button;
   }));
@@ -60,4 +79,4 @@ $('#more').onclick = () => {
   if (!expanded) $('#work').scrollIntoView();
   else $('#gallery').children[previewSize]?.focus();
 };
-renderGallery();
+portfolioReady.then(renderGallery);

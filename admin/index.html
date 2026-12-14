@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src https://api.github.com 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Studio admin | Shapes &amp; Shades</title>
+  <link rel="icon" href="../assets/mark.webp">
+  <link rel="stylesheet" href="admin.css">
+  <script defer src="../catalog.js"></script>
+  <script defer src="github.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../index.html"><img src="../assets/mark.webp" alt=""><span>Shapes &amp; Shades<small>Design Studio</small></span></a>
+    <nav><a href="https://smitchauhan25.github.io/shapes-and-shades/projects.html" target="_blank" rel="noopener">View portfolio</a>
+      <button id="logout" class="outline" hidden>Sign out</button></nav>
+  </header>
+  <main>
+    <section id="login" aria-labelledby="welcome">
+      <div class="cover"><img id="cover" alt=""></div>
+      <div class="signin">
+        <p class="label">Studio admin</p>
+        <h1 id="welcome">Your <em>portfolio.</em></h1>
+        <p>Sign in to manage projects and the homepage slideshow.</p>
+        <form id="login-form">
+          <label for="token">GitHub access token</label>
+          <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required>
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <button class="primary" id="sign-in" type="submit">Sign in</button>
+        </form>
+        <details id="setup">
+          <summary>First time? Get an access token</summary>
+          <ol>
+            <li>Sign in as <strong>SmitChauhan25</strong> and <a href="https://github.com/settings/personal-access-tokens/new?name=Shapes%20and%20Shades%20Admin&amp;target_name=SmitChauhan25&amp;contents=write&amp;expires_in=90" target="_blank" rel="noopener noreferrer">open GitHub token settings</a>.</li>
+            <li>Choose <strong>Only select repositories</strong> and select <strong>shapes-and-shades</strong>.</li>
+            <li>Set <strong>Contents</strong> to <strong>Read and write</strong>. Generate the token and save it in your password manager.</li>
+            <li>Paste it above to sign in. This tab sends it directly to GitHub and forgets it on sign-out or reload.</li>
+          </ol>
+        </details>
+        <noscript>Enable JavaScript to manage the portfolio.</noscript>
+      </div>
+    </section>
+    <section id="manager" aria-labelledby="manager-title" hidden>
+      <div class="heading">
+        <div><p class="label">Studio admin</p><h1 id="manager-title">Your <em>projects.</em></h1></div>
+        <button id="add" class="primary">+ Add project</button>
+      </div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search projects" aria-label="Search projects">
+        <select id="filter" aria-label="Filter by category"><option value="">All categories</option></select>
+        <button id="refresh" class="outline">Refresh</button>
+        <span id="count" aria-live="polite"></span>
+      </div>
+      <p class="notice" role="status" id="status" hidden></p>
+      <div id="grid"></div>
+      <p id="empty" hidden></p>
+    </section>
+  </main>
+  <template id="card">
+    <article>
+      <div class="picture"><img alt="" loading="lazy"><span hidden>Homepage</span></div>
+      <div class="meta"><div><small></small><h2></h2></div><button class="outline">Edit</button></div>
+    </article>
+  </template>
+  <dialog id="editor" aria-labelledby="form-title">
+    <form id="project-form">
+      <div class="dialog-head"><h2 id="form-title">Add project</h2><button type="button" aria-label="Close editor" class="close" id="close">×</button></div>
+      <fieldset>
+        <label class="upload">
+          <img id="preview" hidden alt="Selected project preview">
+          <span id="choose">Choose image</span>
+          <input id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose project image">
+        </label>
+        <small>JPG, PNG or WebP up to 20 MB. Images are optimised automatically.</small>
+        <label for="title">Project name</label>
+        <input id="title" maxlength="85" placeholder="e.g. The garden bedroom" required>
+        <label for="category">Category</label>
+        <select id="category" required><option value="">Choose a category</option></select>
+        <label for="description">Image description <span>(optional)</span></label>
+        <textarea id="description" rows="2" maxlength="350" placeholder="Describe the image for visitors using screen readers"></textarea>
+        <label class="check"><input id="featured" type="checkbox"> Show in homepage slideshow</label>
+      </fieldset>
+      <p class="error" role="alert" id="form-error" hidden></p>
+      <div class="actions">
+        <button id="remove" type="button" class="danger">Delete project</button>
+        <button id="save" class="primary" type="submit">Publish project</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirmation" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Delete project?</h2>
+    <p id="confirm-text"></p>
+    <p id="delete-error" class="error" role="alert" hidden></p>
+    <div class="actions"><button id="cancel" class="outline" autofocus>Cancel</button><button id="confirm" class="danger solid">Delete project</button></div>
+  </dialog>
+</body>
+</html>
