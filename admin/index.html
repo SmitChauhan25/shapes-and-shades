@@ -5,42 +5,39 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src https://api.github.com 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Studio admin | Shapes &amp; Shades</title>
   <link rel="icon" href="../assets/mark.webp">
   <link rel="stylesheet" href="admin.css">
   <script defer src="../catalog.js"></script>
-  <script defer src="github.js"></script>
+  <script defer src="session.js"></script>
   <script defer src="admin.js"></script>
 </head>
 <body>
   <header>
     <a class="brand" href="../index.html"><img src="../assets/mark.webp" alt=""><span>Shapes &amp; Shades<small>Design Studio</small></span></a>
-    <nav><a href="https://smitchauhan25.github.io/shapes-and-shades/projects.html" target="_blank" rel="noopener">View portfolio</a>
+    <nav><a href="../projects.html" target="_blank" rel="noopener">View portfolio</a>
+      <button id="change-password" class="outline" hidden>Change password</button>
       <button id="logout" class="outline" hidden>Sign out</button></nav>
   </header>
   <main>
     <section id="login" aria-labelledby="welcome">
-      <div class="cover"><img id="cover" alt=""></div>
+      <div class="cover"><img id="cover" src="../assets/hall-2.webp" alt=""></div>
       <div class="signin">
-        <p class="label">Studio admin</p>
-        <h1 id="welcome">Your <em>portfolio.</em></h1>
+        <p class="label">Shapes &amp; Shades</p>
+        <h1 id="welcome">Admin <em>login.</em></h1>
         <p>Sign in to manage projects and the homepage slideshow.</p>
-        <form id="login-form">
-          <label for="token">GitHub access token</label>
-          <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required>
+        <form id="login-form" method="post">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Enter your username" maxlength="100" required>
+          <label for="password">Password</label>
+          <div class="secret">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" maxlength="256" required>
+            <button type="button" id="reveal" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
           <p id="login-error" class="error" role="alert" hidden></p>
           <button class="primary" id="sign-in" type="submit">Sign in</button>
         </form>
-        <details id="setup">
-          <summary>First time? Get an access token</summary>
-          <ol>
-            <li>Sign in as <strong>SmitChauhan25</strong> and <a href="https://github.com/settings/personal-access-tokens/new?name=Shapes%20and%20Shades%20Admin&amp;target_name=SmitChauhan25&amp;contents=write&amp;expires_in=90" target="_blank" rel="noopener noreferrer">open GitHub token settings</a>.</li>
-            <li>Choose <strong>Only select repositories</strong> and select <strong>shapes-and-shades</strong>.</li>
-            <li>Set <strong>Contents</strong> to <strong>Read and write</strong>. Generate the token and save it in your password manager.</li>
-            <li>Paste it above to sign in. This tab sends it directly to GitHub and forgets it on sign-out or reload.</li>
-          </ol>
-        </details>
         <noscript>Enable JavaScript to manage the portfolio.</noscript>
       </div>
     </section>
@@ -60,6 +57,20 @@
       <p id="empty" hidden></p>
     </section>
   </main>
+  <dialog id="password-editor" aria-labelledby="password-title">
+    <form id="password-form" method="post">
+      <div class="dialog-head"><h2 id="password-title">Change password</h2><button type="button" aria-label="Close" class="close" id="close-password">×</button></div>
+      <label for="current">Current password</label>
+      <input type="password" id="current" autocomplete="current-password" required maxlength="256">
+      <label for="new-password">New password</label>
+      <input type="password" id="new-password" minlength="14" maxlength="256" autocomplete="new-password" required>
+      <small>Use at least 14 characters. Other devices will be signed out.</small>
+      <label for="repeat-password">Confirm new password</label>
+      <input type="password" id="repeat-password" autocomplete="new-password" required maxlength="256">
+      <p id="password-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="submit" id="change" class="primary">Save password</button></div>
+    </form>
+  </dialog>
   <template id="card">
     <article>
       <div class="picture"><img alt="" loading="lazy"><span hidden>Homepage</span></div>

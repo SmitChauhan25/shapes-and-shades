@@ -23,3 +23,4 @@ const designs = [
   ["stem-storage","Window-side workstations","Learning Spaces","Classroom windows above colourful storage and a row of robotics models",13,"stem-storage"],
   ["stem-front","The teaching wall","Learning Spaces","Presentation screen and teaching desk at the front of the STEM and robotics lab",15,"stem-front"]
 ];
+if (typeof module !== "undefined") module.exports = designs;

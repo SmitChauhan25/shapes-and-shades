@@ -1,42 +1,27 @@
-// Each row holds the stable ID, title, category, alt text, slideshow order and image key.
-const categories = ['Bedroom', 'Kitchen', 'Living Hall', 'Office', 'Dining', 'Bath Area', 'Learning Spaces'];
-const publicSite = 'https://smitchauhan25.github.io/shapes-and-shades/';
-let assetBase = '';
-
-function parsePortfolio(source) {
-  const data = source.trim().match(/^const designs = (\[[\s\S]*\]);$/);
-  if (!data) throw new Error('Unexpected portfolio format. Reload the site before editing.');
-  const rows = JSON.parse(data[1]);
-  const identifiers = new Set();
-  const validKey = key => typeof key === 'string' && /^[a-z0-9-]+$/.test(key) && key !== 'mark';
-  for (const row of rows) {
-    if (!Array.isArray(row) || row.length !== 6 || !validKey(row[0]) || identifiers.has(row[0]) ||
-        typeof row[1] !== 'string' || !categories.includes(row[2]) || typeof row[3] !== 'string' ||
-        !Number.isSafeInteger(row[4]) || row[4] < 0 || !validKey(row[5])) {
-      throw new Error('A project has invalid data. Check the portfolio before saving.');
-    }
-    identifiers.add(row[0]);
-  }
-  return rows;
-}
+// Each project contains an ID, title, category, image description, slideshow position and image key.
+const categories = ['Bedroom','Kitchen','Living Hall','Office','Dining','Bath Area','Learning Spaces'];
+const staticMirror = ['smitchauhan25.github.io','shapes-and-shades-designstudio.aheadduet3.chatgpt.site'].includes(location.hostname);
+const studioHost = staticMirror ? 'https://shapes-and-shades.vercel.app' : '';
 
 function projectImage(item) {
-  return assetBase + 'assets/' + item[5] + '.webp';
+  const key = item[5];
+  if (key.startsWith('upload-')) return studioHost + '/api/studio?action=image&id=' + encodeURIComponent(key);
+  return (typeof designs === 'undefined' ? '../' : '') + 'assets/' + key + '.webp';
 }
 
-// GitHub Pages publishes the gallery. The private studio preview follows its live copy.
 async function loadPublishedPortfolio() {
-  if (typeof designs === 'undefined' || location.hostname !== 'shapes-and-shades-designstudio.aheadduet3.chatgpt.site') return;
+  if (typeof designs === 'undefined' || location.protocol === 'file:') return;
   try {
-    const response = await fetch(publicSite + 'portfolio.js', {
-      cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)
+    const response = await fetch(studioHost + '/api/studio?action=gallery', {
+      credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(5000)
     });
     if (!response.ok) return;
-    const published = parsePortfolio(await response.text());
-    designs.splice(0, designs.length, ...published);
-    assetBase = publicSite;
+    const {rows} = await response.json();
+    if (!Array.isArray(rows) || !rows.every(row => Array.isArray(row) && row.length === 6 &&
+        categories.includes(row[2]) && /^[a-z0-9-]+$/.test(row[5]))) return;
+    designs.splice(0,designs.length,...rows);
   } catch {
-    // The bundled gallery is available even if the public site is offline.
+    // Keep the bundled projects available when the live gallery cannot be reached.
   }
 }
 const portfolioReady = loadPublishedPortfolio();

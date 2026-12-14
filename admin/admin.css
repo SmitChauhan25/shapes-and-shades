@@ -25,12 +25,12 @@ h1, h2, p { margin: 0; }
 h1 { font-size: clamp(3rem, 5.8vw, 6.7rem); font-weight: 450; line-height: 1; letter-spacing: -.075em; }
 em { color: var(--mint); font-family: Georgia, serif; }
 h2 { font: 400 clamp(1.4rem, 1.9vw, 2rem)/1.1 Georgia, serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
-p, small, label span, #count, details { color: var(--soft); }
-small, #count, details { font-size: .9rem; }
+p, small, label span, #count { color: var(--soft); }
+small, #count { font-size: .9rem; }
 .label { display: flex; align-items: center; gap: .8rem; font-size: .79rem; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 1.35rem; }
 .label::before { content: ""; width: 2.2rem; height: 1px; background: var(--mint); }
 button, input, select, textarea { font: inherit; color: inherit; }
-button, select, summary { cursor: pointer; }
+button, select { cursor: pointer; }
 button { border: 0; border-radius: 3rem; min-height: 44px; padding: .64rem 1.2rem; background: transparent; font-size: .94rem; }
 button:disabled { opacity: .55; cursor: wait; }
 .primary { background: var(--mint); color: var(--ink); font-weight: 600; padding: .83rem 1.5rem; }
@@ -50,10 +50,6 @@ label { display: block; font-size: .94rem; margin: 1rem 0 .4rem; }
 .signin { max-width: 31rem; }
 .signin h1 + p { margin: 1.2rem 0 2rem; max-width: 37ch; font-size: 1.06rem; }
 #sign-in { margin-block: 1rem 1.5rem; width: 100%; }
-details { border-top: 1px solid var(--line); padding-top: 1rem; }
-summary { color: var(--mint); }
-ol { padding-left: 1.25rem; }
-li + li { margin-top: .6rem; }
 #manager { padding-block: clamp(2.3rem, 4.7vw, 5.5rem); }
 .heading { align-items: end; }
 .toolbar { justify-content: start; margin-block: 2.3rem 1.7rem; }
@@ -113,4 +109,15 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open], #manager, .signin { animation: reveal .38s ease-out; }
   @keyframes reveal { from { opacity: 0; transform: translateY(12px); } }
+}
+
+.secret { position:relative; }
+.secret #password { padding-right:4.8rem; }
+.secret button { position:absolute; top:50%; right:0; transform:translateY(-50%); color:var(--mint); font-size:.88rem; }
+#password-editor .actions { justify-content:flex-end; }
+@media (max-width:760px) {
+  header:has(#logout:not([hidden])) { flex-wrap:wrap; gap:.85rem; padding-block:1.1rem; }
+  nav:has(#logout:not([hidden])) { flex-wrap:wrap; }
+  nav:has(#logout:not([hidden])) a { display:none; }
+  nav button { padding:.5rem .85rem; font-size:.87rem; }
 }

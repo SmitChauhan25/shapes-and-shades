@@ -19,6 +19,9 @@ let processing = false;
 let saving = false;
 let imageRequest = 0;
 let session = 0;
+let version;
+const passwordEditor = find('#password-editor');
+const passwordField = find('#password');
 
 for (const category of categories) {
   filter.add(new Option(category, category));
@@ -32,21 +35,12 @@ function message(element, text = '') {
 
 function errorText(error) {
   if (error.name === 'TimeoutError' || error instanceof TypeError) {
-    return 'Could not reach GitHub. Check your connection and try again.';
+    return 'Could not reach the studio. Check your connection and try again.';
   }
   return error.message;
 }
 
-async function displayCover() {
-  try {
-    const data = await fetch('../portfolio.js');
-    const cover = parsePortfolio(await data.text())[0];
-    if (cover) find('#cover').src = '../assets/' + cover[5] + '.webp';
-  } catch {
-    find('#cover').hidden = true;
-  }
-}
-displayCover();
+
 
 function render() {
   const term = search.value.trim().toLowerCase();
@@ -55,7 +49,7 @@ function render() {
   find('#grid').replaceChildren(...visible.map(row => {
     const card = find('#card').content.cloneNode(true);
     const image = card.querySelector('img');
-    image.src = github.previewURL(row);
+    image.src = projectImage(row);
     image.alt = row[3];
     card.querySelector('small').textContent = row[2];
     card.querySelector('h2').textContent = row[1];
@@ -76,9 +70,46 @@ function resetFilters() {
 
 search.oninput = render;
 filter.onchange = render;
+function showProjects(data) {
+  version = data.version;
+  projects = data.rows;
+  resetFilters();
+  render();
+  login.hidden = true;
+  manager.hidden = false;
+  find('#logout').hidden = false;
+  find('#change-password').hidden = false;
+  find('#add').focus({preventScroll:true});
+}
+
+function showLogin(reason = '') {
+  session++;
+  projects = [];
+  version = null;
+  editor.close();
+  confirmation.close();
+  passwordEditor.close();
+  find('#grid').replaceChildren();
+  find('#login-form').reset();
+  find('#logout').hidden = true;
+  find('#change-password').hidden = true;
+  manager.hidden = true;
+  login.hidden = false;
+  message(statusMessage);
+  message(find('#login-error'), reason);
+  window.scrollTo(0,0);
+}
+
+function revealPassword(show) {
+  passwordField.type = show ? 'text' : 'password';
+  find('#reveal').textContent = show ? 'Hide' : 'Show';
+  find('#reveal').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  find('#reveal').setAttribute('aria-pressed', String(show));
+}
+find('#reveal').onclick = () => revealPassword(passwordField.type === 'password');
+
 find('#login-form').onsubmit = async event => {
   event.preventDefault();
-  const token = find('#token');
   const submit = find('#sign-in');
   if (submit.disabled) return;
   message(find('#login-error'));
@@ -86,42 +117,64 @@ find('#login-form').onsubmit = async event => {
   submit.textContent = 'Signing in…';
   const attempt = ++session;
   try {
-    const loading = github.signIn(token.value.trim());
-    token.value = '';
-    const rows = await loading;
-    if (attempt !== session) return;
-    projects = rows;
-    resetFilters();
-    render();
-    login.hidden = true;
-    manager.hidden = false;
-    find('#logout').hidden = false;
-    find('#add').focus({preventScroll:true});
+    const data = await studioRequest('login', {username:find('#username').value.trim(), password:passwordField.value});
+    if (attempt === session) showProjects(data);
   } catch (error) {
     message(find('#login-error'), errorText(error));
+    passwordField.focus();
   } finally {
+    passwordField.value = '';
+    revealPassword(false);
     submit.disabled = false;
     submit.textContent = 'Sign in';
   }
 };
 
-function signOut() {
-  session++;
-  github.signOut();
-  projects = [];
-  editor.close();
-  confirmation.close();
-  find('#grid').replaceChildren();
-  find('#token').value = '';
-  find('#logout').hidden = true;
-  manager.hidden = true;
-  login.hidden = false;
-  message(statusMessage);
-  message(find('#login-error'));
-  window.scrollTo(0,0);
-}
-find('#logout').onclick = signOut;
-window.addEventListener('pagehide', signOut);
+find('#logout').onclick = async () => {
+  const button = find('#logout');
+  button.disabled = true;
+  try {
+    await studioRequest('logout');
+    showLogin();
+  } catch (error) {
+    message(statusMessage, errorText(error));
+  } finally { button.disabled = false; }
+};
+
+find('#change-password').onclick = () => {
+  message(find('#password-error'));
+  passwordEditor.showModal();
+};
+find('#close-password').onclick = () => passwordEditor.close();
+passwordEditor.onclose = () => find('#password-form').reset();
+find('#password-form').onsubmit = async event => {
+  event.preventDefault();
+  const next = find('#new-password').value;
+  if (next !== find('#repeat-password').value) {
+    message(find('#password-error'),'Passwords do not match.');
+    return;
+  }
+  find('#change').disabled = true;
+  try {
+    await studioRequest('password', {password:find('#current').value,next});
+    passwordEditor.close();
+    message(statusMessage, 'Password changed. Other devices have been signed out.');
+  } catch (error) {
+    message(find('#password-error'),errorText(error));
+  } finally { find('#change').disabled = false; }
+};
+
+window.addEventListener('pageshow', async event => {
+  if (staticMirror) return;
+  if (event.persisted) showLogin();
+  const attempt = session;
+  try {
+    const data = await studioRequest('session');
+    if (attempt === session) showProjects(data);
+  } catch {
+    // Stay on the sign-in form if the browser has no valid session.
+  }
+});
 
 find('#refresh').onclick = async () => {
   const refresh = find('#refresh');
@@ -129,11 +182,12 @@ find('#refresh').onclick = async () => {
   refresh.disabled = true;
   find('#grid').inert = true;
   find('#add').disabled = true;
-  message(statusMessage, 'Checking GitHub…');
+  message(statusMessage, 'Checking for changes…');
   try {
-    const rows = await github.load();
+    const data = await studioRequest('session');
     if (attempt !== session) return;
-    projects = rows;
+    projects = data.rows;
+    version = data.version;
     render();
     message(statusMessage, 'Project list refreshed.');
   } catch (error) {
@@ -167,7 +221,7 @@ function openEditor(row) {
   find('#featured').checked = row ? Boolean(row[4]) : true;
   remove.hidden = !row;
   if (row) {
-    preview.src = github.previewURL(row);
+    preview.src = projectImage(row);
     preview.hidden = false;
   }
   find('#choose').textContent = row ? 'Replace image' : 'Choose image';
@@ -199,9 +253,12 @@ async function optimise(input) {
   context.imageSmoothingQuality = 'high';
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .88));
-  if (blob?.type !== 'image/webp') throw new Error('Use a recent version of Chrome or Edge to optimise this photo.');
-  return blob;
+  for (const quality of [.88, .78, .65, .5]) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+    if (blob?.type !== 'image/webp') throw new Error('Use a recent version of Chrome or Edge to optimise this photo.');
+    if (blob.size <= 3000000) return blob;
+  }
+  throw new Error('This photo is still too large. Choose a smaller photo.');
 }
 
 file.onchange = async () => {
@@ -249,19 +306,18 @@ async function submitChange(replacement) {
   controls.forEach(control => { control.disabled = true; });
   message(notice);
   button.textContent = replacement ? 'Saving…' : 'Deleting…';
-  const next = projects.slice();
-  if (!editing) next.unshift(replacement);
-  else if (replacement) next[next.indexOf(editing)] = replacement;
-  else next.splice(next.indexOf(editing), 1);
   try {
-    await github.publish(next, editing, replacement, replacement ? upload : null);
+    const payload = {version, id:editing?.[0] || null, ...replacement};
+    if (replacement && upload) payload.image = await encodePhoto(upload);
+    const data = await studioRequest(replacement ? 'save' : 'delete',payload);
     if (attempt !== session) return;
-    projects = next;
+    projects = data.rows;
+    version = data.version;
     if (replacement) resetFilters();
     confirmation.close();
     editor.close();
     render();
-    message(statusMessage, (replacement ? 'Project saved.' : 'Project removed.') + ' GitHub Pages will publish the changes shortly.');
+    message(statusMessage, (replacement ? 'Project saved.' : 'Project removed.') + ' The live portfolio has been updated.');
     statusMessage.scrollIntoView({block:'nearest'});
   } catch (error) {
     message(notice, errorText(error));
@@ -281,13 +337,8 @@ form.onsubmit = event => {
     message(find('#form-error'), !title ? 'Enter a project name.' : 'Choose an image for this project.');
     return;
   }
-  const newKey = upload ? 'project-' + crypto.randomUUID() : null;
-  const id = editing ? editing[0] : newKey;
-  const image = newKey || editing[5];
-  const description = find('#description').value.trim() || title;
-  let rank = 0;
-  if (find('#featured').checked) {
-    rank = editing?.[4] || 1 + Math.max(0, ...projects.map(row => row[4]));
-  }
-  submitChange([id, title, find('#category').value, description, rank, image]);
+  submitChange({
+    title, category:find('#category').value, description:find('#description').value.trim(),
+    featured:find('#featured').checked
+  });
 };

@@ -2,6 +2,9 @@ const $ = selector => document.querySelector(selector);
 const dock = $('.menu-dock');
 const trigger = $('.menu-trigger');
 const panel = $('#studio-menu');
+if (['smitchauhan25.github.io','shapes-and-shades-designstudio.aheadduet3.chatgpt.site'].includes(location.hostname)) {
+  panel.querySelector('.admin-link').href = 'https://shapes-and-shades.vercel.app/admin/';
+}
 const root = document.documentElement;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function toggleMenu(open) {
