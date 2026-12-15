@@ -1,4 +1,4 @@
-const { get, put, del, BlobPreconditionFailedError } = require('@vercel/blob');
+const { get, head, put, del, BlobNotFoundError, BlobPreconditionFailedError } = require('@vercel/blob');
 const { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } = require('node:crypto');
 const { promisify } = require('node:util');
 const seed = require('../portfolio.js');
@@ -10,13 +10,14 @@ const galleryFile = 'studio/gallery.json';
 const photoPath = id => 'studio/photos/' + id + '.webp';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const sessionSeconds = 8 * 3600;
-const conflict = 'The portfolio changed in another tab. Refresh the list and try again.';
+const conflict = 'The saved project list has changed. Refresh the list before editing it again.';
 const unavailable = 'Studio sign-in is unavailable. Please check the Vercel configuration.';
 const denied = 'Your session has ended. Please sign in again.';
 const reject = (status, message) => { throw Object.assign(new Error(message), { httpStatus: status }); };
 
 async function read(path) {
-  const file = await get(path, {access:'private', useCache:false});
+  // Compressed JSON responses can carry a weak ETag unsuitable for If-Match.
+  const file = await get(path, {access:'private', useCache:false, headers:{'accept-encoding':'identity'}});
   if (!file) return null;
   if (!file.blob.etag || !file.stream) throw new Error('Invalid store response');
   return { value: await new Response(file.stream).json(), etag:file.blob.etag };
@@ -31,17 +32,29 @@ async function write(path, value, etag) {
     });
   } catch (error) {
     if (error instanceof BlobPreconditionFailedError || /already exists|precondition failed/i.test(error.message)) {
-      reject(409, path === galleryFile ? conflict : 'Sign-in state changed. Please retry.');
+      reject(409, path === galleryFile ? 'Storage changed during the save. Your form is still open. Try saving again.' : 'Sign-in state changed. Please retry.');
     }
     throw error;
   }
 }
 
-async function gallery() {
+async function gallery(forUpdate = false) {
+  // Capture the store's own revision before reading the document. A concurrent
+  // writer between these calls will fail the conditional put, never be overwritten.
+  let etag;
+  if (forUpdate) {
+    try {
+      etag = (await head(galleryFile)).etag;
+      if (!etag) throw new Error('Missing gallery revision');
+    } catch (error) {
+      if (!(error instanceof BlobNotFoundError)) throw error;
+    }
+  }
   const file = await read(galleryFile);
+  if (forUpdate && Boolean(file) !== Boolean(etag)) reject(409, conflict);
   const rows = file ? file.value : seed;
   if (!Array.isArray(rows)) throw new Error('Invalid gallery');
-  return { rows, version:digest(JSON.stringify(rows)), etag:file?.etag };
+  return { rows, version:digest(JSON.stringify(rows)), etag };
 }
 
 async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
@@ -135,7 +148,7 @@ function decodeImage(value) {
 }
 
 async function change(action, body) {
-  const { rows, version, etag } = await gallery();
+  const { rows, version, etag } = await gallery(true);
   if (body.version !== version) reject(409, conflict);
   const next = rows.slice();
   const index = rows.findIndex(row => row[0] === body.id);
